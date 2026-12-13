@@ -92,7 +92,7 @@ jobs:
       - name: Syntax check (byte-compile every module)
         run: python -m compileall -q pc_script
 
-      - name: Regression: updater points at this fork
+      - name: "Regression - updater points at this fork"
         run: python tools/check_update_channel.py
 
       - name: Build BindDeck.exe
