@@ -15,7 +15,10 @@
 #include <esp_timer.h>
 #include <nvs_flash.h>     // robust NVS bring-up (see ensureNvs)
 #include <esp_partition.h>  // dump active partition table on NVS failure (ground truth)
-#include <esp_efuse.h>      // esp_efuse_mac_get_default: read base MAC w/o WiFi init
+#include <esp_efuse.h>
+#include <esp_mac.h>        // esp_efuse_mac_get_default: read base MAC w/o WiFi init
+// (arduino-esp32 3.x moved this declaration from esp_efuse.h to esp_mac.h;
+// including both keeps the build working on the 2.x and 3.x cores.)
 
 // === ESP32-C3: free the encoder pins from UART0 ===
 // On ESP32-C3 the default UART0 pins are GPIO20/21, which this firmware uses
