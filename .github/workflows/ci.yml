@@ -1,0 +1,115 @@
+name: CI
+
+# Every push and pull request must compile the firmware for all board/display
+# variants and produce a Windows build of the companion app. Anything that does
+# not build is a red run: no `continue-on-error`, no swallowed exit codes.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    name: Firmware / ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # All PlatformIO environments from platformio.ini. Adding an env there
+        # means adding it here, otherwise that variant is never verified.
+        env:
+          - esp32dev
+          - esp32dev_sh1106
+          - esp32dev_sh1107
+          - esp32c3
+          - esp32c3_ssd1306
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install "platformio>=6.1"
+
+      - name: Build ${{ matrix.env }}
+        run: pio run -e ${{ matrix.env }}
+
+      - name: Verify firmware.bin was produced
+        run: |
+          bin=".pio/build/${{ matrix.env }}/firmware.bin"
+          test -s "$bin" || { echo "::error::missing or empty $bin"; exit 1; }
+          ls -l "$bin"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.env }}
+          path: .pio/build/${{ matrix.env }}/firmware.bin
+          if-no-files-found: error
+
+  app:
+    name: PC app / Windows build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pc_script/requirements.txt
+          pip install esptool pywin32 pycaw comtypes
+
+      - name: Syntax check (byte-compile every module)
+        run: python -m compileall -q pc_script
+
+      - name: Regression: updater points at this fork
+        run: python tools/check_update_channel.py
+
+      - name: Build BindDeck.exe
+        working-directory: pc_script
+        run: python -m PyInstaller --noconfirm --clean BindDeck.spec
+
+      - name: Verify BindDeck.exe was produced
+        run: |
+          $exe = 'pc_script/dist/BindDeck.exe'
+          if (-not (Test-Path $exe)) { throw "PyInstaller did not produce $exe" }
+          $size = (Get-Item $exe).Length
+          if ($size -le 0) { throw "$exe is empty" }
+          Write-Host "$exe = $size bytes"
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BindDeck-exe
+          path: pc_script/dist/BindDeck.exe
+          if-no-files-found: error
