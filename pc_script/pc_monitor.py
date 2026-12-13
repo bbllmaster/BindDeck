@@ -406,8 +406,10 @@ APP_UPDATE_AVAILABLE = False
 APP_UPDATE_URL = ""
 APP_UPDATE_VERSION = ""
 
-# TODO: THE USER MUST CHANGE THIS TO THEIR REAL REPO (E.g., "SanX18/BindDeck")
-GITHUB_REPO = "SanX18/BindDeck"
+# Update source: this fork's own releases. The upstream (SanX18/BindDeck) repo
+# is no longer used: its releases carry the unforked firmware/app, which would
+# offer devices the wrong assets.
+GITHUB_REPO = "bbllmaster/BindDeck"
 CURRENT_VERSION = "V1.0.0.10"
 log.info("Version %s, log dir: %s", CURRENT_VERSION, LOG_DIR)
 
