@@ -25,7 +25,7 @@ FIRMWARE_SRC = os.path.join(PROJECT_ROOT, ".pio", "build", "esp32dev", "firmware
 FIRMWARE_DST = os.path.join(ROOT, "firmware.bin")
 DIST_EXE = os.path.join(ROOT, "dist", "BindDeck.exe")
 SPEC_FILE = "BindDeck.spec"
-GITHUB_REPO = "SanX18/BindDeck"
+GITHUB_REPO = "bbllmaster/BindDeck"
 
 VERSION_RE = re.compile(r'^V\d+\.\d+\.\d+\.\d+$')
 
